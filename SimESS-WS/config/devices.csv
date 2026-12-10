@@ -1,0 +1,4 @@
+device_id,name,protocol,endpoint,unit_id,baud,parity,data_bits,stop_bits,poll_ms,timeout_ms,retries,enabled,sbo_mode,desc
+PCS1,1#变流器,modbus_tcp,127.0.0.1:502,1,,,,,1000,500,2,1,0,1#PCS
+BMS1,1#电池簇BMS,modbus_tcp,127.0.0.1:502,2,,,,,1000,500,2,1,0,1#电池簇
+METER1,关口电表,modbus_rtu,COM3,1,9600,N,8,1,5000,800,2,1,0,关口计量

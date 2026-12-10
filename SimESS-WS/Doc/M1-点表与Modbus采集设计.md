@@ -81,18 +81,18 @@ METER1,关口电表,modbus_rtu,COM3,1,9600,N,8,1,5000,800,2,1,0,关口计量
 
 ```csv
 point_id,device_id,name,fc,address,data_type,byte_order,bit_index,scale,offset,unit,poll_ms,deadband,archive_s,alarm_level,limit_lolo,limit_lo,limit_hi,limit_hihi,writable,desc
-PCS1.P_AC,PCS1,有功功率,04,100,INT16,,,0.1,0,kW,1000,0.5,60,1,,,1000,1200,0,功率遥测
-PCS1.RUN,PCS1,运行状态,02,0,BOOL,,,,1,0,,100,0,0,0,,,,,0,运行遥信
-PCS1.CMD_START,PCS1,启动命令,05,0,BOOL,,,,1,0,,0,0,0,0,,,,,1,遥控线圈
-PCS1.P_SET,PCS1,功率设定,06,200,INT16,,,0.1,0,kW,0,0,0,0,,,1000,1200,1,遥调寄存器
-BMS1.C1.SOC,BMS1,1#簇SOC,04,2000,UINT16,,,0.1,0,%,1000,0.5,60,1,5,10,95,100,0,
-BMS1.C1.FAULT.BIT0,BMS1,1#簇过压故障,04,2100,BIT,,0,1,0,,100,0,0,3,,,,,0,故障字位域
+PCS1.P_AC,PCS1,有功功率,4,100,INT16,,,0.1,0,kW,1000,0.5,60,1,,,1000,1200,0,功率遥测
+PCS1.RUN,PCS1,运行状态,2,0,BOOL,,,1,0,,100,0,0,0,,,,,0,运行遥信
+PCS1.CMD_START,PCS1,启动命令,5,0,BOOL,,,1,0,,0,0,0,0,,,,,1,遥控线圈
+PCS1.P_SET,PCS1,功率设定,6,200,INT16,,,0.1,0,kW,0,0,0,0,,,,,1,遥调寄存器
+BMS1.C1.SOC,BMS1,1#簇SOC,4,2000,UINT16,,,0.1,0,%,1000,0.5,60,1,5,10,95,100,0,
+BMS1.C1.FAULT.BIT0,BMS1,1#簇过压故障,4,2100,BIT,,0,1,0,,100,0,0,3,,,,,0,故障字位域
 ```
 
 `points.generated.csv` 由脚本生成，单体电压行形如：
 
 ```csv
-BMS1.C1.M01.C01.U,BMS1,1#簇1模组1单体1电压,04,1000,UINT16,,,0.001,0,V,1000,0.005,60,2,2.5,2.8,4.2,4.25,0,
+BMS1.C1.M01.C01.U,BMS1,1#簇1模组1单体1电压,4,1000,UINT16,,,0.001,0,V,1000,0.005,60,2,2.5,2.8,4.2,4.25,0,
 ```
 
 ### 2.5 生成脚本与手写表的分工

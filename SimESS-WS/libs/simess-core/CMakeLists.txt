@@ -23,3 +23,14 @@ add_library(simess::core ALIAS simess-core)
 target_include_directories(simess-core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+
+# 单元测试目标（NFR-07），由根目录 include(CTest) 启用
+add_executable(simess-core-tests
+    tests/point_table_test.cpp
+)
+
+target_link_libraries(simess-core-tests PRIVATE
+    simess::core
+)
+
+add_test(NAME simess-core-tests COMMAND simess-core-tests)
