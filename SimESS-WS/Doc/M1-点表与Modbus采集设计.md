@@ -1,6 +1,14 @@
 # SimESS-WS M1 设计：点表格式与 Modbus 采集
 
-本文给出 M1 的点表格式与 Modbus 采集设计。需求对应 [SRS](储能EMS-BMS上位机-SRS.md) 的 FR-01、FR-02、FR-03、FR-05、FR-13 与 NFR-01、NFR-02。协议本身的字节格式、功能码与异常码见 [Modbus协议说明.md](Modbus协议说明.md)。
+本文说明 SimESS-WS M1 的点表、采集及验收顺序。需求依据 [SimESS-WS SRS](储能EMS-BMS上位机-SRS.md)，协议字节格式见 [Modbus 参考](Modbus协议说明.md)。下文的轮询、实时库、遥控和 SOE 条目按设计阅读，运行状态见[项目进度](../../docs/PROJECT_PROGRESS.md#simess-ws)。
+
+## 0. 从现有代码接续
+
+- 点表加载由 [point_table.h](../libs/simess-core/include/simess/core/point_table.h) 提供，支持从文件或内存加载并返回带文件、行号和列名的错误。
+- [点表生成脚本](../tools/gen_points.py) 和 [生成结果](../config/points.generated.csv) 已在仓库中。生成部分由 3,072 个电压点和 768 个温度点组成，合计 3,840 个。SRS 的 6,000 点仍是规模验收目标。
+- [规约接口](../libs/simess-proto/include/simess/proto/modbus.h) 已有 PDU、TCP 和 RTU 封装，以及分段输入的读取器。应用目前是骨架，M1 首个运行闭环从本地模拟器、读请求、响应解码和快照显示开始。
+
+
 
 ## 1. 设计要回答什么
 
@@ -8,7 +16,7 @@
 | --- | --- |
 | 设备差异怎么吸收？ | 点表驱动。设备地址、功能码、数据类型、量纲、上下限全部写在点表里，新增一台设备只改点表不改代码 |
 | 3072 个单体点怎么维护？ | 设备级与簇级点手写；单体级点由生成脚本产出，点表文件只保存规则与结果 |
-| 6000 点怎么在 1 秒内刷新？ | 按"设备 + 功能码 + 轮询周期"分组，地址相邻的点合并成一次批量读请求 |
+| 如何安排 6000 点的轮询？ | 按"设备 + 功能码 + 轮询周期"分组，地址相邻的点合并成一次批量读请求 |
 | 读失败怎么办？ | 每设备一个事务队列：事务标识配对、超时重试、按异常码区分"重试/放弃/判离线" |
 | 时标怎么来？ | Modbus 报文不带时标，由上位机在收到完整响应时打本地时标，分辨率等于轮询周期 |
 | 遥控怎么防误？ | Modbus 没有选择—返校原语，用"读回校验 + 写后回读"实现，设备支持预置寄存器时升级为预置—执行 |
@@ -68,32 +76,13 @@
 
 ### 2.4 点表示例
 
-`devices.csv`：
+以项目内可加载样本为准，维护设计时同步核对文件表头和加载器约束。
 
-```csv
-device_id,name,protocol,endpoint,unit_id,baud,parity,data_bits,stop_bits,poll_ms,timeout_ms,retries,enabled,sbo_mode,desc
-PCS1,1#变流器,modbus_tcp,192.168.10.11:502,1,,,,,1000,500,2,1,0,1#PCS
-BMS1,1#电池簇BMS,modbus_tcp,192.168.10.21:502,1,,,,,1000,500,2,1,0,1#电池簇
-METER1,关口电表,modbus_rtu,COM3,1,9600,N,8,1,5000,800,2,1,0,关口计量
-```
-
-`points.csv`：
-
-```csv
-point_id,device_id,name,fc,address,data_type,byte_order,bit_index,scale,offset,unit,poll_ms,deadband,archive_s,alarm_level,limit_lolo,limit_lo,limit_hi,limit_hihi,writable,desc
-PCS1.P_AC,PCS1,有功功率,4,100,INT16,,,0.1,0,kW,1000,0.5,60,1,,,1000,1200,0,功率遥测
-PCS1.RUN,PCS1,运行状态,2,0,BOOL,,,1,0,,100,0,0,0,,,,,0,运行遥信
-PCS1.CMD_START,PCS1,启动命令,5,0,BOOL,,,1,0,,0,0,0,0,,,,,1,遥控线圈
-PCS1.P_SET,PCS1,功率设定,6,200,INT16,,,0.1,0,kW,0,0,0,0,,,,,1,遥调寄存器
-BMS1.C1.SOC,BMS1,1#簇SOC,4,2000,UINT16,,,0.1,0,%,1000,0.5,60,1,5,10,95,100,0,
-BMS1.C1.FAULT.BIT0,BMS1,1#簇过压故障,4,2100,BIT,,0,1,0,,100,0,0,3,,,,,0,故障字位域
-```
-
-`points.generated.csv` 由脚本生成，单体电压行形如：
-
-```csv
-BMS1.C1.M01.C01.U,BMS1,1#簇1模组1单体1电压,4,1000,UINT16,,,0.001,0,V,1000,0.005,60,2,2.5,2.8,4.2,4.25,0,
-```
+| 文件 | 可直接参考的内容 |
+| --- | --- |
+| [devices.csv](../config/devices.csv) | 本地模拟设备、站号、连接和轮询参数。 |
+| [points.csv](../config/points.csv) | 设备级和簇级测点、状态、量纲以及授权写入标记。 |
+| [points.generated.csv](../config/points.generated.csv) | 单体电压和模组温度的地址、倍率、死区和阈值。 |
 
 ### 2.5 生成脚本与手写表的分工
 
@@ -278,7 +267,7 @@ M1 只产生 `LOCAL_POLL`。`timestamp_ms` 的存储精度是毫秒，但 `LOCAL
 2. **生成脚本**：写 `tools/gen_points.py` 产出 3840 个单体与温度点，核对地址不重叠。
 3. **规约层**：按 [Modbus协议说明.md](Modbus协议说明.md) 的测试向量实现编解码，先做纯内存单测，不接网络。
 4. **模拟器**：实现 `simess-sim`，按点表地址提供寄存器，支持场景脚本与异常注入。
-5. **采集与实时库**：接通 TCP，实现分组合并、事务重试、实时库写入，核对 6000 点 1 秒刷新。
+5. **采集与实时库**：接通 TCP，实现分组合并、事务重试、实时库写入，分别核对遥测轮询周期和全量刷新周期，目标见 SRS 的 NFR-02。
 6. **界面与控制**：实时列表、曲线、遥控遥调与闭锁，最后接入归档。
 
 每一步完成后跑一次自动化验证再进入下一步，避免把编解码错误带到界面层。

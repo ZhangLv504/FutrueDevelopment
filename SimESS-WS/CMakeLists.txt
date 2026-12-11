@@ -25,6 +25,8 @@ include(CTest)
 
 # 1. 先添加公共核心库（上层 app 会依赖它）
 add_subdirectory(libs/simess-core)
-# 2. 再添加各可执行程序
+# 2. 规约库不依赖 Qt，可独立测试
+add_subdirectory(libs/simess-proto)
+# 3. 再添加各可执行程序
 add_subdirectory(apps/device-sim)
 add_subdirectory(apps/workstation)
