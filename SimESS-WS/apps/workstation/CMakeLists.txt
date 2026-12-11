@@ -15,12 +15,42 @@ set(CMAKE_AUTORCC ON)  # 自动调用 rcc，将 .qrc 资源文件（图片、样
 # 定义名为 simess-ws 的可执行文件目标
 add_executable(simess-ws
         src/main.cpp
+        src/collector.cpp
 )
 
 # 为 simess-ws 链接依赖库（PRIVATE 表示仅用于当前目标，不向外传递）
 target_link_libraries(simess-ws
         PRIVATE
-        simess::core    # 链接项目内部核心静态库
+        simess::core    # 点表模型与实时库
+        simess::proto   # Modbus 编解码
         Qt5::Widgets    # 链接 Qt 界面组件库
         Qt5::Network    # 链接 Qt 网络组件库
 )
+
+# 如果是 Windows 平台（包含 32 位和 64 位）
+if(WIN32)
+    # 采集器使用原生套接字
+    target_link_libraries(simess-ws PRIVATE ws2_32)
+endif()
+
+# 采集器与实时库的端到端测试：需要模拟器从站提供真实响应
+find_package(Threads REQUIRED)
+
+add_executable(simess-ws-tests
+        tests/collect_test.cpp
+        src/collector.cpp
+)
+
+target_include_directories(simess-ws-tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+
+target_link_libraries(simess-ws-tests PRIVATE
+        simess::core
+        simess::proto
+        simess-sim-core
+        Threads::Threads
+)
+
+# 测试要读 config/ 下的点表，工作目录设为工程根
+add_test(NAME simess-ws-tests COMMAND simess-ws-tests WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})

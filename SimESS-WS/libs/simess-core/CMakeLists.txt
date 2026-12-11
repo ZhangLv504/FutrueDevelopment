@@ -34,3 +34,17 @@ target_link_libraries(simess-core-tests PRIVATE
 )
 
 add_test(NAME simess-core-tests COMMAND simess-core-tests)
+
+# 实时库测试单独成目标：并发读写用到 std::thread
+find_package(Threads REQUIRED)
+
+add_executable(simess-core-store-tests
+    tests/realtime_store_test.cpp
+)
+
+target_link_libraries(simess-core-store-tests PRIVATE
+    simess::core
+    Threads::Threads
+)
+
+add_test(NAME simess-core-store-tests COMMAND simess-core-store-tests)

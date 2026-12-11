@@ -2,8 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstring>
 #include <limits>
+
+#include "simess/core/point_codec.h"
 
 namespace simess::sim
 {
@@ -38,55 +39,7 @@ namespace simess::sim
 
         bool isCoilFunction(std::uint8_t fc) { return fc == 1 || fc == 5 || fc == 15; }
 
-        std::uint16_t swapBytes(std::uint16_t value)
-        {
-            return static_cast<std::uint16_t>((value >> 8) | (value << 8));
-        }
-
-        // 字节序约定见 Doc/Modbus协议说明.md 9.2
-        void split32(std::uint32_t value, ByteOrder order, std::uint16_t& r0, std::uint16_t& r1)
-        {
-            const std::uint16_t hi = static_cast<std::uint16_t>(value >> 16);
-            const std::uint16_t lo = static_cast<std::uint16_t>(value & 0xFFFF);
-            switch (order)
-            {
-            case ByteOrder::Cdab: r0 = lo; r1 = hi; break;
-            case ByteOrder::Badc: r0 = swapBytes(hi); r1 = swapBytes(lo); break;
-            case ByteOrder::Dcba: r0 = swapBytes(lo); r1 = swapBytes(hi); break;
-            default: r0 = hi; r1 = lo; break;
-            }
-        }
-
-        std::uint32_t join32(std::uint16_t r0, std::uint16_t r1, ByteOrder order)
-        {
-            std::uint16_t hi = r0;
-            std::uint16_t lo = r1;
-            switch (order)
-            {
-            case ByteOrder::Cdab: hi = r1; lo = r0; break;
-            case ByteOrder::Badc: hi = swapBytes(r0); lo = swapBytes(r1); break;
-            case ByteOrder::Dcba: hi = swapBytes(r1); lo = swapBytes(r0); break;
-            default: break;
-            }
-            return (static_cast<std::uint32_t>(hi) << 16) | lo;
-        }
-
-        // FLOAT64 只按 ABCD 组合，M1 不支持其他顺序
-        std::uint64_t join64(const std::uint16_t* registers)
-        {
-            std::uint64_t value = 0;
-            for (int i = 0; i < 4; ++i) value = (value << 16) | registers[i];
-            return value;
-        }
-
-        void split64(std::uint64_t value, std::uint16_t* registers)
-        {
-            for (int i = 3; i >= 0; --i)
-            {
-                registers[i] = static_cast<std::uint16_t>(value & 0xFFFF);
-                value >>= 16;
-            }
-        }
+        // 寄存器编解码统一走 simess::core::point_codec，避免与上位机实现漂移
 
         Bytes exceptionResponse(std::uint8_t rawFc, std::uint8_t code)
         {
@@ -173,101 +126,32 @@ namespace simess::sim
 
     double SlaveModel::readEngineering(const PointDef& pt, const RegisterBank& bank) const
     {
+        if (pt.dataType == DataType::Bool)
+        {
+            const bool on = isCoilFunction(pt.fc) ? bank.coils[pt.address] != 0 : bank.discreteInputs[pt.address] != 0;
+            return simess::core::toEngineering(pt, on ? 1.0 : 0.0);
+        }
+
         const bool holding = pt.fc == 3 || pt.fc == 6 || pt.fc == 16;
         const std::vector<std::uint16_t>& registers = holding ? bank.holdingRegisters : bank.inputRegisters;
-
-        double raw = 0.0;
-        switch (pt.dataType)
-        {
-        case DataType::Bool:
-            raw = (isCoilFunction(pt.fc) ? bank.coils[pt.address] : bank.discreteInputs[pt.address]) ? 1.0 : 0.0;
-            break;
-        case DataType::Bit:
-            raw = ((registers[pt.address] >> pt.bitIndex) & 1u) ? 1.0 : 0.0;
-            break;
-        case DataType::Int16:
-            raw = static_cast<std::int16_t>(registers[pt.address]);
-            break;
-        case DataType::UInt16:
-            raw = registers[pt.address];
-            break;
-        case DataType::Int32:
-            raw = static_cast<std::int32_t>(join32(registers[pt.address], registers[pt.address + 1], pt.byteOrder));
-            break;
-        case DataType::UInt32:
-            raw = join32(registers[pt.address], registers[pt.address + 1], pt.byteOrder);
-            break;
-        case DataType::Float32:
-        {
-            const std::uint32_t bits = join32(registers[pt.address], registers[pt.address + 1], pt.byteOrder);
-            float value = 0.0F;
-            std::memcpy(&value, &bits, sizeof(value));
-            raw = value;
-            break;
-        }
-        case DataType::Float64:
-        {
-            const std::uint64_t bits = join64(&registers[pt.address]);
-            double value = 0.0;
-            std::memcpy(&value, &bits, sizeof(value));
-            raw = value;
-            break;
-        }
-        }
-        return raw * pt.scale + pt.offset;
+        return simess::core::toEngineering(pt, simess::core::decodeRegisterRaw(pt, &registers[pt.address]));
     }
 
     void SlaveModel::writeEngineering(const PointDef& pt, RegisterBank& bank, double value) const
     {
-        std::vector<std::uint16_t>& registers = (pt.fc == 3 || pt.fc == 6 || pt.fc == 16) ? bank.holdingRegisters
-                                                                                         : bank.inputRegisters;
-        const double scaled = (value - pt.offset) / pt.scale;
+        const double raw = simess::core::fromEngineering(pt, value);
 
-        switch (pt.dataType)
+        if (pt.dataType == DataType::Bool)
         {
-        case DataType::Bool:
-        {
-            const bool on = scaled != 0.0;
+            const bool on = raw != 0.0;
             if (isCoilFunction(pt.fc)) bank.coils[pt.address] = on ? 1 : 0;
             else bank.discreteInputs[pt.address] = on ? 1 : 0;
-            break;
+            return;
         }
-        case DataType::Bit:
-        {
-            const bool on = scaled != 0.0;
-            const std::uint16_t mask = static_cast<std::uint16_t>(1u << pt.bitIndex);
-            const std::uint16_t current = registers[pt.address];
-            registers[pt.address] = on ? static_cast<std::uint16_t>(current | mask)
-                                       : static_cast<std::uint16_t>(current & ~mask);
-            break;
-        }
-        case DataType::Int16:
-        case DataType::UInt16:
-            registers[pt.address] = static_cast<std::uint16_t>(static_cast<std::int32_t>(std::lround(scaled)));
-            break;
-        case DataType::Int32:
-        case DataType::UInt32:
-        {
-            const std::uint32_t bits = static_cast<std::uint32_t>(static_cast<std::int64_t>(std::llround(scaled)));
-            split32(bits, pt.byteOrder, registers[pt.address], registers[pt.address + 1]);
-            break;
-        }
-        case DataType::Float32:
-        {
-            const float single = static_cast<float>(scaled);
-            std::uint32_t bits = 0;
-            std::memcpy(&bits, &single, sizeof(bits));
-            split32(bits, pt.byteOrder, registers[pt.address], registers[pt.address + 1]);
-            break;
-        }
-        case DataType::Float64:
-        {
-            std::uint64_t bits = 0;
-            std::memcpy(&bits, &scaled, sizeof(bits));
-            split64(bits, &registers[pt.address]);
-            break;
-        }
-        }
+
+        std::vector<std::uint16_t>& registers = (pt.fc == 3 || pt.fc == 6 || pt.fc == 16) ? bank.holdingRegisters
+                                                                                         : bank.inputRegisters;
+        simess::core::encodeRegisterRaw(pt, &registers[pt.address], raw);
     }
 
     simess::proto::Bytes SlaveModel::handleRequest(std::uint8_t unitId, const simess::proto::Bytes& request)
