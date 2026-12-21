@@ -11,7 +11,7 @@
 
 ## 0. 阅读入口与实施边界
 
-本文保留 SRS-ESS-001 v0.2 草案中的需求、指标、验收用例与里程碑。表中指标为项目目标，实际代码和验证记录见[项目进度](../../docs/PROJECT_PROGRESS.md)。M1 先按[点表与采集设计](M1-点表与Modbus采集设计.md)打通本地 TCP 模拟采集；TCP/RTU 封装、解析边界及测试向量见[Modbus 参考](Modbus协议说明.md)。
+本文保留 SRS-ESS-001 v0.2 草案中的需求、指标、验收用例与里程碑。表中指标为项目目标，实际代码和验证记录见[项目进度](../PROJECT_PROGRESS.md)。M1 先按[点表与采集设计](../architecture/arch-M1-点表与Modbus采集设计.md)打通本地 TCP 模拟采集；TCP/RTU 封装、解析边界及测试向量见[Modbus 参考](../architecture/arch-Modbus协议说明.md)。
 
 ## 1. 项目定位
 

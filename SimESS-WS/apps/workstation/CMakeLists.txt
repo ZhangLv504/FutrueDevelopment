@@ -15,7 +15,12 @@ set(CMAKE_AUTORCC ON)  # 自动调用 rcc，将 .qrc 资源文件（图片、样
 # 定义名为 simess-ws 的可执行文件目标
 add_executable(simess-ws
         src/main.cpp
+        src/main_window.cpp
+        src/point_table_model.cpp
+        src/curve_widget.cpp
+        src/control_panel.cpp
         src/collector.cpp
+        src/interlock.cpp
 )
 
 # 为 simess-ws 链接依赖库（PRIVATE 表示仅用于当前目标，不向外传递）
@@ -39,6 +44,7 @@ find_package(Threads REQUIRED)
 add_executable(simess-ws-tests
         tests/collect_test.cpp
         src/collector.cpp
+        src/interlock.cpp
 )
 
 target_include_directories(simess-ws-tests PRIVATE

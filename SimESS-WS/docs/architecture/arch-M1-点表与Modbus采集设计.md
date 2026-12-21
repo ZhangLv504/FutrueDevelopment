@@ -1,12 +1,12 @@
 # SimESS-WS M1 设计：点表格式与 Modbus 采集
 
-本文说明 SimESS-WS M1 的点表、采集及验收顺序。需求依据 [SimESS-WS SRS](储能EMS-BMS上位机-SRS.md)，协议字节格式见 [Modbus 参考](Modbus协议说明.md)。下文的轮询、实时库、遥控和 SOE 条目按设计阅读，运行状态见[项目进度](../../docs/PROJECT_PROGRESS.md#simess-ws)。
+本文说明 SimESS-WS M1 的点表、采集及验收顺序。需求依据 [SimESS-WS SRS](../requirements/req-储能EMS-BMS上位机-SRS.md)，协议字节格式见 [Modbus 参考](arch-Modbus协议说明.md)。下文的轮询、实时库、遥控和 SOE 条目按设计阅读，运行状态见[项目进度](../PROJECT_PROGRESS.md)。
 
 ## 0. 从现有代码接续
 
-- 点表加载由 [point_table.h](../libs/simess-core/include/simess/core/point_table.h) 提供，支持从文件或内存加载并返回带文件、行号和列名的错误。
-- [点表生成脚本](../tools/gen_points.py) 和 [生成结果](../config/points.generated.csv) 已在仓库中。生成部分由 3,072 个电压点和 768 个温度点组成，合计 3,840 个。SRS 的 6,000 点仍是规模验收目标。
-- [规约接口](../libs/simess-proto/include/simess/proto/modbus.h) 已有 PDU、TCP 和 RTU 封装，以及分段输入的读取器。应用目前是骨架，M1 首个运行闭环从本地模拟器、读请求、响应解码和快照显示开始。
+- 点表加载由 [point_table.h](../../libs/simess-core/include/simess/core/point_table.h) 提供，支持从文件或内存加载并返回带文件、行号和列名的错误。
+- [点表生成脚本](../../tools/gen_points.py) 和 [生成结果](../../config/points.generated.csv) 已在仓库中。生成部分由 3,072 个电压点和 768 个温度点组成，合计 3,840 个。SRS 的 6,000 点仍是规模验收目标。
+- [规约接口](../../libs/simess-proto/include/simess/proto/modbus.h) 已有 PDU、TCP 和 RTU 封装，以及分段输入的读取器。应用目前是骨架，M1 首个运行闭环从本地模拟器、读请求、响应解码和快照显示开始。
 
 
 
@@ -80,9 +80,9 @@
 
 | 文件 | 可直接参考的内容 |
 | --- | --- |
-| [devices.csv](../config/devices.csv) | 本地模拟设备、站号、连接和轮询参数。 |
-| [points.csv](../config/points.csv) | 设备级和簇级测点、状态、量纲以及授权写入标记。 |
-| [points.generated.csv](../config/points.generated.csv) | 单体电压和模组温度的地址、倍率、死区和阈值。 |
+| [devices.csv](../../config/devices.csv) | 本地模拟设备、站号、连接和轮询参数。 |
+| [points.csv](../../config/points.csv) | 设备级和簇级测点、状态、量纲以及授权写入标记。 |
+| [points.generated.csv](../../config/points.generated.csv) | 单体电压和模组温度的地址、倍率、死区和阈值。 |
 
 ### 2.5 生成脚本与手写表的分工
 
@@ -265,7 +265,7 @@ M1 只产生 `LOCAL_POLL`。`timestamp_ms` 的存储精度是毫秒，但 `LOCAL
 
 1. **点表与校验**：写 `devices.csv`、`points.csv` 与加载校验，用非法行覆盖第 2.6 节每条规则。
 2. **生成脚本**：写 `tools/gen_points.py` 产出 3840 个单体与温度点，核对地址不重叠。
-3. **规约层**：按 [Modbus协议说明.md](Modbus协议说明.md) 的测试向量实现编解码，先做纯内存单测，不接网络。
+3. **规约层**：按 [arch-Modbus协议说明.md](arch-Modbus协议说明.md) 的测试向量实现编解码，先做纯内存单测，不接网络。
 4. **模拟器**：实现 `simess-sim`，按点表地址提供寄存器，支持场景脚本与异常注入。
 5. **采集与实时库**：接通 TCP，实现分组合并、事务重试、实时库写入，分别核对遥测轮询周期和全量刷新周期，目标见 SRS 的 NFR-02。
 6. **界面与控制**：实时列表、曲线、遥控遥调与闭锁，最后接入归档。

@@ -1,4 +1,5 @@
 #include "collector.h"
+#include "interlock.h"
 
 #include <atomic>
 #include <chrono>
@@ -39,6 +40,15 @@ namespace
     }
 
     void waitMs(int milliseconds) { std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds)); }
+
+    std::size_t findPoint(const PointTable& table, const std::string& pointId)
+    {
+        for (std::size_t i = 0; i < table.points.size(); ++i)
+        {
+            if (table.points[i].pointId == pointId) return i;
+        }
+        return table.points.size();
+    }
 
     /// 统计轮询点的质量码分布
     struct QualitySummary
@@ -180,6 +190,59 @@ int main()
     model.faults() = simess::sim::FaultInjection{};
     waitMs(2000);
     CHECK(summarize(table, store).good > 3800);
+
+    // ---- 控制命令：读回校验 → 下发 → 写后回读 ----
+    const std::size_t setIndex = findPoint(table, "PCS1.P_SET");
+    const std::size_t coilIndex = findPoint(table, "PCS1.CMD_START");
+    const std::size_t readOnlyIndex = findPoint(table, "PCS1.P_AC");
+    CHECK(setIndex < table.points.size());
+    CHECK(coilIndex < table.points.size());
+
+    const ControlResult setResult = collector.writePoint(setIndex, 12.5);
+    std::printf("写 PCS1.P_SET=12.5：%s，回读 %g\n", setResult.ok ? "成功" : setResult.message.c_str(),
+                setResult.readback);
+    CHECK(setResult.ok);
+    CHECK(std::fabs(setResult.readback - 12.5) < 1e-9);
+
+    const ControlResult coilResult = collector.writePoint(coilIndex, 1.0);
+    CHECK(coilResult.ok);
+    CHECK(coilResult.readback == 1.0);
+
+    const ControlResult readOnlyResult = collector.writePoint(readOnlyIndex, 1.0);
+    CHECK(!readOnlyResult.ok);
+    CHECK(readOnlyResult.message == "该点不可写");
+
+    // 拒动：从站返回成功但映像不变，回读比对必须判失败
+    model.faults().rejectWrites = true;
+    const ControlResult rejected = collector.writePoint(setIndex, 20.0);
+    std::printf("注入拒动后写 PCS1.P_SET=20：%s\n", rejected.ok ? "成功" : rejected.message.c_str());
+    CHECK(!rejected.ok);
+    CHECK(rejected.message.find("拒动") != std::string::npos);
+    model.faults().rejectWrites = false;
+
+    // ---- 闭锁判定 ----
+    InterlockContext context;
+    context.deviceOnline = true;
+    context.quality = Quality::Good;
+    const PointDef& setPoint = table.points[setIndex];
+    CHECK(checkInterlock(setPoint, 12.5, context).allowed);
+
+    context.deviceOnline = false;
+    CHECK(!checkInterlock(setPoint, 12.5, context).allowed);
+
+    context.deviceOnline = true;
+    context.quality = Quality::CommLost;
+    CHECK(!checkInterlock(setPoint, 12.5, context).allowed);
+
+    context.quality = Quality::Good;
+    CHECK(!checkInterlock(table.points[readOnlyIndex], 1.0, context).allowed);
+
+    PointDef limited = setPoint;
+    limited.limitLo = 0.0;
+    limited.limitHi = 100.0;
+    CHECK(checkInterlock(limited, 50.0, context).allowed);
+    CHECK(!checkInterlock(limited, 150.0, context).allowed);
+    CHECK(!checkInterlock(limited, -1.0, context).allowed);
 
     collector.stop();
     serverRunning = false;

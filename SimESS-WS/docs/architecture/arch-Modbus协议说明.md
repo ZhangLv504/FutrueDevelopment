@@ -1,6 +1,6 @@
 # Modbus 协议说明
 
-本页供 SimESS-WS 的模拟采集、内存编解码与离线测试使用。先按问题定位到对应章节，再按 [M1 点表与采集设计](M1-点表与Modbus采集设计.md)核对项目口径。
+本页供 SimESS-WS 的模拟采集、内存编解码与离线测试使用。先按问题定位到对应章节，再按 [M1 点表与采集设计](arch-M1-点表与Modbus采集设计.md)核对项目口径。
 
 ## 0. 代码与阅读入口
 
@@ -9,9 +9,9 @@
 | 封装及校验 | [Modbus TCP](#5-modbus-tcp)、[Modbus RTU](#6-modbus-rtu) |
 | 正常及异常 PDU | [功能码](#7-功能码详解)、[异常响应](#8-异常响应) |
 | 点表中的地址和编码 | [地址表示法](#3-地址表示法)、[数据编码](#9-数据编码)、[项目约定](#13-本项目约定) |
-| 回归测试 | [第 12 节测试向量](#12-测试向量)、[modbus_test.cpp](../libs/simess-proto/tests/modbus_test.cpp) |
+| 回归测试 | [第 12 节测试向量](#12-测试向量)、[modbus_test.cpp](../../libs/simess-proto/tests/modbus_test.cpp) |
 
-[规约头文件](../libs/simess-proto/include/simess/proto/modbus.h) 中登记的功能码为十进制 1、2、3、4、5、6、15、16。其余功能码条目用于查阅协议含义。单帧与读取器测试的通过范围以[项目进度](../../docs/PROJECT_PROGRESS.md#simess-ws)为准。
+[规约头文件](../../libs/simess-proto/include/simess/proto/modbus.h) 中登记的功能码为十进制 1、2、3、4、5、6、15、16。其余功能码条目用于查阅协议含义。单帧与读取器测试的通过范围以[项目进度](../PROJECT_PROGRESS.md)为准。
 
 
 

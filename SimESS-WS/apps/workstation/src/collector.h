@@ -5,6 +5,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -37,6 +38,13 @@ namespace simess::ws
         std::uint64_t disconnects = 0;
     };
 
+    struct ControlResult
+    {
+        bool ok = false;
+        std::string message;    ///< 失败原因；成功时为空
+        double readback = 0.0;  ///< 写后回读的工程值
+    };
+
     /// 采集器：每台 Modbus TCP 设备一个线程，按分组轮询并写入实时库
     class Collector
     {
@@ -52,10 +60,16 @@ namespace simess::ws
         void stop();
 
         std::size_t deviceCount() const { return devices_.size(); }
+        /// 设备号对应的采集下标；不在采集范围时返回 deviceCount()
+        std::size_t deviceIndexOf(const std::string& deviceId) const;
         bool deviceOnline(std::size_t deviceIndex) const;
         /// 该设备最近一次完成一轮刷新的时刻（Unix 毫秒），0 表示尚未完成
         std::int64_t lastRefreshMs(std::size_t deviceIndex) const;
         CollectorStats stats() const;
+
+        /// 同步下发控制命令：读回校验 → 下发 → 写后回读。
+        /// 实际收发由该点所属设备的采集线程执行，调用线程只等待结果。
+        ControlResult writePoint(std::size_t pointIndex, double engineeringValue);
 
     private:
         struct PollBlock
@@ -81,11 +95,24 @@ namespace simess::ws
             std::thread worker;
         };
 
+        struct PendingCommand
+        {
+            std::size_t pointIndex = 0;
+            double value = 0.0;
+            std::promise<ControlResult> result;
+        };
+
         void buildGroups();
         void runDevice(std::size_t deviceIndex);
         std::vector<const PollBlock*> exchange(SOCKET socket, simess::proto::TcpFrameReader& reader,
                                                std::uint16_t& transactionId, const DeviceState& device,
                                                const std::vector<const PollBlock*>& blocks, bool& disconnected);
+        bool transact(SOCKET socket, simess::proto::TcpFrameReader& reader, std::uint16_t transactionId,
+                      std::uint8_t unitId, const simess::proto::Bytes& request, simess::proto::Bytes& response);
+        ControlResult executeControl(const DeviceState& device, SOCKET socket, simess::proto::TcpFrameReader& reader,
+                                     std::uint16_t& transactionId, std::size_t pointIndex, double value);
+        void drainCommands(std::size_t deviceIndex, SOCKET socket, simess::proto::TcpFrameReader& reader,
+                           std::uint16_t& transactionId);
         void handleResponse(const PollBlock& block, const simess::proto::Bytes& pdu, std::int64_t timestampMs);
         void markQuality(const std::vector<const PollBlock*>& blocks, simess::core::Quality quality);
         bool sleepInterruptible(int milliseconds);
@@ -98,6 +125,8 @@ namespace simess::ws
         std::atomic<bool> running_{false};
         mutable std::mutex statsMutex_;
         CollectorStats stats_;
+        std::mutex commandMutex_;
+        std::vector<std::unique_ptr<PendingCommand>> commands_;
         bool wsaStarted_ = false;
     };
 }
