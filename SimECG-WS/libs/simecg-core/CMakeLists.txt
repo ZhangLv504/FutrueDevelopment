@@ -25,3 +25,14 @@ target_include_directories(simecg-core PUBLIC
     # 当前 CMakeLists.txt 所在目录下的 include 文件夹
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+
+# 单元测试目标（NFR-04），由根目录 include(CTest) 启用
+add_executable(simecg-core-tests
+    tests/frame_test.cpp
+)
+
+target_link_libraries(simecg-core-tests PRIVATE
+    simecg::core
+)
+
+add_test(NAME simecg-core-tests COMMAND simecg-core-tests)

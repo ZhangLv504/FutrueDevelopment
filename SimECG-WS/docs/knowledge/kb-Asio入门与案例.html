@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asio 入门与案例 · 用法流程图</title>
+<style>
+:root {
+  --fg: #1f2328; --muted: #57606a; --line: #d0d7de; --bg: #ffffff;
+  --accent: #0969da; --ok: #1a7f37; --warn: #9a6700;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 32px 24px 72px; background: var(--bg); color: var(--fg);
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  line-height: 1.6;
+}
+main { max-width: 1120px; margin: 0 auto; }
+h1 { font-size: 28px; margin: 0 0 6px; }
+h2 { font-size: 22px; margin: 44px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+h3 { font-size: 17px; margin: 22px 0 8px; }
+p, li { font-size: 15px; }
+a { color: var(--accent); }
+code {
+  font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+  background: #f6f8fa; padding: 1px 5px; border-radius: 3px; font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.lead { color: var(--muted); margin: 4px 0 16px; }
+.legend { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); margin: 8px 0 20px; }
+.badge { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 12px; border: 1px solid var(--line); white-space: nowrap; }
+.badge.measured { color: var(--ok); border-color: #aceebb; background: #eafaf0; }
+.badge.source { color: var(--accent); border-color: #b6e3ff; background: #eaf6ff; }
+.badge.unverified { color: var(--warn); border-color: #eac55f; background: #fff8e6; }
+.toc { columns: 2; column-gap: 32px; font-size: 14px; padding-left: 18px; }
+.toc li { break-inside: avoid; margin: 2px 0; }
+
+.flow { display: flex; flex-direction: column; margin: 14px 0 26px; }
+.step { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.1fr); gap: 12px; align-items: stretch; }
+.step .idx {
+  width: 30px; height: 30px; margin: 8px auto 0; border-radius: 50%; background: var(--accent); color: #fff;
+  font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center;
+}
+.step .node { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; }
+.step .node .title { font-weight: 600; }
+.step .node .desc { color: var(--muted); font-size: 13.5px; margin-top: 4px; }
+.step .api { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; background: #fbfcfd; font-size: 13.5px; }
+.step .api .label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+.step .api .line { display: block; margin: 2px 0; }
+.arrow { text-align: center; color: var(--muted); font-size: 18px; line-height: 1; padding: 5px 0; }
+.branch { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 6px 0; }
+.branch.three { grid-template-columns: 1fr 1fr 1fr; }
+.branch .col { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; font-size: 13.5px; }
+.branch .cond { font-weight: 600; margin-bottom: 4px; }
+.branch .res { color: var(--muted); margin-top: 6px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 12px 0 22px; }
+.grid .box { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; font-size: 13.5px; }
+.grid .box .title { font-weight: 600; margin-bottom: 4px; }
+.grid .box .desc { color: var(--muted); }
+.note { border-left: 3px solid var(--line); padding: 6px 12px; color: var(--muted); font-size: 13.5px; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0 26px; font-size: 14px; }
+caption { text-align: left; font-weight: 600; padding: 6px 0; color: var(--muted); font-size: 13.5px; }
+th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+th { background: #f6f8fa; font-weight: 600; }
+td.nowrap, th.nowrap { white-space: nowrap; }
+.layers { display: flex; flex-direction: column; margin: 12px 0 20px; }
+.layer { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; font-size: 13.5px; }
+.layer .ltitle { font-weight: 600; margin-bottom: 6px; }
+.layer .litems { color: var(--muted); line-height: 1.8; overflow-wrap: anywhere; }
+.step .node, .step .api, .branch .col, td, th { overflow-wrap: anywhere; }
+@media (max-width: 780px) {
+  .step { grid-template-columns: 36px 1fr; }
+  .step .api { grid-column: 2; }
+  .branch, .branch.three { grid-template-columns: 1fr; }
+  .toc { columns: 1; }
+}
+@media print { body { padding: 0; } h2 { page-break-before: always; } .step { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Asio 入门与案例 · 用法流程图</h1>
+<p class="lead">配套文档：<a href="kb-Asio入门与案例.md">kb-Asio入门与案例.md</a>。本页只画"流程在哪些节点用哪些 API"，API 的完整说明、案例源码与验证记录见 Markdown 文档。依据工程内 <code>third_party/asio</code>（Asio 1.38.2 standalone）与 C++17，C++20 协程单独标注。</p>
+
+<div class="legend">
+  <span>证据标记：</span>
+  <span class="badge measured">实测</span><span>本机 MinGW g++ 13.1 与 MSVC cl 19.29.30159 编译并运行一致</span>
+  <span class="badge source">源码</span><span>依据 third_party/asio 头文件声明或注释</span>
+  <span class="badge unverified">未实测</span><span>未在本机验证</span>
+</div>
+
+<h2>目录</h2>
+<ol class="toc">
+  <li><a href="#model">整体模型：五个角色</a></li>
+  <li><a href="#architecture">Asio 架构流程图</a></li>
+  <li><a href="#sync">同步流程</a></li>
+  <li><a href="#async-server">异步服务端主流程</a></li>
+  <li><a href="#timing">一次异步操作的时序</a></li>
+  <li><a href="#frame-read">定长头加变长体读取</a></li>
+  <li><a href="#frame-send">模拟器出帧与发送</a></li>
+  <li><a href="#close">关闭、取消与超时</a></li>
+  <li><a href="#strand">多线程与 strand</a></li>
+  <li><a href="#coroutine">C++20 协程流程</a></li>
+  <li><a href="#error">错误处理决策</a></li>
+  <li><a href="#node-api">节点与核心 API 对照</a></li>
+  <li><a href="#feature-node">核心功能用在哪个节点</a></li>
+  <li><a href="#mistakes">常见错误发生在哪个节点</a></li>
+  <li><a href="#project">SimECG-WS 中的对应</a></li>
+  <li><a href="#unverified">未验证项</a></li>
+</ol>
+
+<h2 id="model">1. 整体模型：五个角色</h2>
+<p>所有 Asio 程序都由这五个角色组成，后面的流程图只是把它们按时间顺序串起来。</p>
+<div class="grid">
+  <div class="box"><div class="title">io_context　事件循环</div><div class="desc">异步操作挂在它上面；回调只在 <code>run()</code> 运行期间执行。<span class="badge measured">实测</span></div></div>
+  <div class="box"><div class="title">I/O 对象　socket / acceptor / timer</div><div class="desc">持有底层描述符与关联执行器；同步接口也要绑定它。<span class="badge source">源码</span></div></div>
+  <div class="box"><div class="title">执行器与 strand</div><div class="desc">决定处理器在哪里跑；strand 把同一连接的处理器串行化。<span class="badge measured">实测</span></div></div>
+  <div class="box"><div class="title">缓冲区 buffer</div><div class="desc"><code>asio::buffer()</code> 只是视图，不拷贝；内存必须在整个异步操作期间有效。<span class="badge source">源码</span></div></div>
+  <div class="box"><div class="title">处理器与完成令牌</div><div class="desc">回调、<code>detached</code>、<code>use_awaitable</code>、<code>redirect_error</code>、<code>as_tuple</code>、<code>cancel_after</code>。<span class="badge measured">实测</span></div></div>
+</div>
+<div class="note">线程安全：不同对象安全，同一对象不安全；多线程同时 <code>run()</code> 安全；跨线程 <code>post</code> 安全；同一 strand 上的处理器串行。<span class="badge measured">实测</span> <span class="badge source">源码</span></div>
+
+<h2 id="architecture">2. Asio 架构流程图</h2>
+<p>Asio 是 header-only 库：公共 API 全部在 <code>asio/*.hpp</code>，实现细节在 <code>asio/detail/*.hpp</code>，平台差异由 <code>asio/detail/config.hpp</code> 的宏在编译期选择。下面先看分层，再看一次异步操作如何穿过这些层。</p>
+
+<h3>2.1 分层结构</h3>
+<div class="layers">
+  <div class="layer">
+    <div class="ltitle">应用层（本工程代码）</div>
+    <div class="litems"><code>apps/device-sim</code> 的会话对象、帧编解码、出帧定时器与错误处理</div>
+  </div>
+  <div class="arrow">↓ 调用公共 API</div>
+  <div class="layer">
+    <div class="ltitle">公共 API 层　<code>asio/*.hpp</code></div>
+    <div class="litems">
+      I/O 对象：<code>basic_socket</code>、<code>basic_stream_socket</code>、<code>basic_socket_acceptor</code>、<code>basic_waitable_timer</code><br>
+      自由函数：<code>read</code>、<code>write</code>、<code>async_read</code>、<code>async_write</code>、<code>connect</code>、<code>async_connect</code>、<code>read_until</code><br>
+      缓冲区：<code>buffer</code>、<code>mutable_buffer</code>、<code>const_buffer</code>、<code>dynamic_buffer</code><br>
+      完成令牌与结果：<code>async_result</code>、<code>async_initiate</code>、<code>detached</code>、<code>use_awaitable</code>、<code>redirect_error</code>、<code>as_tuple</code>、<code>cancel_after</code><br>
+      执行器：<code>any_io_executor</code>、<code>strand</code>、<code>io_context::executor_type</code>、<code>post</code>、<code>dispatch</code>、<code>defer</code>、<code>executor_work_guard</code><br>
+      关联对象：<code>associated_executor</code>、<code>associated_allocator</code>、<code>associated_cancellation_slot</code>
+    </div>
+  </div>
+  <div class="arrow">↓ 提交给服务</div>
+  <div class="layer">
+    <div class="ltitle">实现层　<code>asio/detail/*.hpp</code></div>
+    <div class="litems">
+      执行上下文与服务：<code>execution_context</code>、<code>io_context : execution_context</code>、<code>use_service</code>、<code>service_registry</code><br>
+      调度：<code>scheduler</code>、<code>scheduler_operation</code>、<code>op_queue</code>、<code>handler_work</code><br>
+      I/O 对象实现：<code>io_object_impl</code> 加具体服务 <code>win_iocp_socket_service</code> / <code>reactive_socket_service</code> / <code>io_uring_socket_service</code><br>
+      平台适配：<code>socket_ops</code>、<code>reactor</code>（<code>epoll_reactor</code> / <code>kqueue_reactor</code> / <code>select_reactor</code>）、<code>win_iocp_io_context</code>
+    </div>
+  </div>
+  <div class="arrow">↓ 系统调用</div>
+  <div class="layer">
+    <div class="ltitle">平台层</div>
+    <div class="litems">Windows：IOCP 加 Winsock2（<code>ws2_32</code>、<code>mswsock</code>）；POSIX：epoll / kqueue / select 加套接字 API；可选 io_uring</div>
+  </div>
+</div>
+<div class="note"><code>basic_socket</code> 内部只持有一个 <code>impl_</code>，它的类型由编译期宏决定：Windows 默认是 <code>basic_io_object&lt;win_iocp_socket_service&lt;Protocol&gt;, Executor&gt;</code>，其他平台是 <code>reactive_socket_service</code> 或 <code>io_uring_socket_service</code>。<span class="badge source">源码</span></div>
+
+<h3>2.2 一次异步操作穿过各层</h3>
+<div class="flow">
+  <div class="step">
+    <div class="idx">1</div>
+    <div class="node"><div class="title">应用层发起操作</div><div class="desc">异步函数立即返回，不等待结果</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>socket.async_read_some(asio::buffer(buf_), token);</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">2</div>
+    <div class="node"><div class="title">I/O 对象层的 initiation</div><div class="desc"><code>basic_stream_socket</code> 内部的发起器把操作交给 <code>async_initiate</code></div></div>
+    <div class="api"><span class="label">实现层类型</span><span class="line"><code>initiate_async_receive</code>（在 <code>basic_stream_socket</code> 内）</span><span class="line"><code>asio::async_initiate</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">3</div>
+    <div class="node"><div class="title">令牌层：令牌换成处理器</div><div class="desc">回调、awaitable、tuple、detached 都由这一步展开</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>asio::async_result&lt;CompletionToken, Signatures...&gt;</code></span><span class="line"><code>asio::async_initiate</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">4</div>
+    <div class="node"><div class="title">实现层：交给具体服务</div><div class="desc"><code>impl_.get_service()</code> 取得平台对应的 socket 服务</div></div>
+    <div class="api"><span class="label">实现层类型</span><span class="line"><code>win_iocp_socket_service</code>（Windows 默认）</span><span class="line"><code>reactive_socket_service</code> / <code>io_uring_socket_service</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">5</div>
+    <div class="node"><div class="title">平台层：提交并等待完成</div><div class="desc">Winsock2 提交请求，内核完成后由 IOCP 通知</div></div>
+    <div class="api"><span class="label">平台接口</span><span class="line"><code>ws2_32</code>、<code>mswsock</code>（Windows）</span><span class="line">POSIX 下为 epoll / kqueue / select</span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">6</div>
+    <div class="node"><div class="title">调度层：排入执行器队列</div><div class="desc">strand 决定串行位置；<code>handler_work</code> 保证操作期间对象存活</div></div>
+    <div class="api"><span class="label">实现层类型</span><span class="line"><code>scheduler</code>、<code>scheduler_operation</code>、<code>op_queue</code>、<code>handler_work</code></span><span class="line"><code>asio::bind_executor(strand_, handler)</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">7</div>
+    <div class="node"><div class="title">事件循环：执行处理器</div><div class="desc">在 <code>run()</code> 的线程上调用；多线程时可能并行</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>io.run();</code>（返回已执行处理器数量）</span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">8</div>
+    <div class="node"><div class="title">回到应用层</div><div class="desc">处理数据并发起下一个操作，链路由此延续</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>doRead();</code> / <code>asio::post(io, f);</code></span></div>
+  </div>
+</div>
+
+<h3>2.3 同步路径</h3>
+<div class="flow">
+  <div class="step">
+    <div class="idx">1</div>
+    <div class="node"><div class="title">应用层调用同步成员</div><div class="desc">阻塞当前线程，直到有数据或出错</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>socket.read_some(asio::buffer(buf), ec);</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">2</div>
+    <div class="node"><div class="title">服务层直接调用系统调用</div><div class="desc">不经过 scheduler，也不排队</div></div>
+    <div class="api"><span class="label">实现层类型</span><span class="line"><code>impl_.get_service()</code> → <code>socket_ops</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">3</div>
+    <div class="node"><div class="title">返回字节数与错误码</div><div class="desc">同步路径不需要 <code>io.run()</code></div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>asio::read</code> / <code>asio::write</code>（内部循环调用成员函数）</span></div>
+  </div>
+</div>
+
+<h3>2.4 层级与代表类型对照</h3>
+<table>
+  <caption>文件与类型名取自工程内 <code>third_party/asio/include/asio</code>（Asio 1.38.2）</caption>
+  <thead><tr><th class="nowrap">层级</th><th>代表类型或函数</th><th class="nowrap">头文件</th><th>作用</th><th class="nowrap">证据</th></tr></thead>
+  <tbody>
+    <tr><td>公共 API：I/O 对象</td><td><code>basic_socket</code>、<code>basic_stream_socket</code>、<code>basic_socket_acceptor</code>、<code>basic_waitable_timer</code></td><td><code>basic_socket.hpp</code> 等</td><td>对外接口，内部持有 <code>impl_</code></td><td><span class="badge source">源码</span></td></tr>
+    <tr><td>公共 API：自由函数</td><td><code>read</code>、<code>write</code>、<code>async_read</code>、<code>async_write</code>、<code>connect</code>、<code>read_until</code></td><td><code>read.hpp</code>、<code>write.hpp</code>、<code>connect.hpp</code>、<code>read_until.hpp</code></td><td>组合操作：读满、写满、依次尝试端点</td><td><span class="badge source">源码</span></td></tr>
+    <tr><td>公共 API：缓冲区</td><td><code>buffer</code>、<code>mutable_buffer</code>、<code>const_buffer</code>、<code>dynamic_buffer</code></td><td><code>buffer.hpp</code></td><td>描述内存，不拷贝</td><td><span class="badge source">源码</span></td></tr>
+    <tr><td>公共 API：令牌</td><td><code>async_result</code>、<code>async_initiate</code>、<code>detached</code>、<code>use_awaitable</code>、<code>redirect_error</code>、<code>as_tuple</code>、<code>cancel_after</code></td><td><code>async_result.hpp</code> 等</td><td>把完成令牌展开成处理器或协程结果</td><td><span class="badge measured">实测</span></td></tr>
+    <tr><td>公共 API：执行器</td><td><code>any_io_executor</code>、<code>strand</code>、<code>io_context::executor_type</code>、<code>post</code>、<code>dispatch</code>、<code>defer</code>、<code>executor_work_guard</code></td><td><code>any_io_executor.hpp</code>、<code>strand.hpp</code>、<code>io_context.hpp</code>、<code>post.hpp</code> 等</td><td>决定处理器在哪里、何时执行</td><td><span class="badge measured">实测</span></td></tr>
+    <tr><td>公共 API：关联对象</td><td><code>associated_executor</code>、<code>associated_allocator</code>、<code>associated_cancellation_slot</code></td><td>同名头文件</td><td>让处理器继承执行器、分配器与取消槽</td><td><span class="badge source">源码</span></td></tr>
+    <tr><td>实现层：上下文与服务</td><td><code>execution_context</code>、<code>io_context : execution_context</code>、<code>use_service</code>、<code>service_registry</code></td><td><code>execution_context.hpp</code>、<code>io_context.hpp</code></td><td>注册并按类型取得服务</td><td><span class="badge source">源码</span></td></tr>
+    <tr><td>实现层：调度</td><td><code>scheduler</code>、<code>scheduler_operation</code>、<code>op_queue</code>、<code>handler_work</code></td><td><code>detail/scheduler.hpp</code> 等</td><td>排队、取操作、保证处理器存活</td><td><span class="badge source">源码</span></td></tr>
+    <tr><td>实现层：I/O 服务</td><td><code>io_object_impl</code>、<code>win_iocp_socket_service</code>、<code>reactive_socket_service</code>、<code>io_uring_socket_service</code></td><td><code>basic_io_object.hpp</code>、<code>detail/*.hpp</code></td><td>把接口转成平台调用</td><td><span class="badge source">源码</span></td></tr>
+    <tr><td>实现层：平台适配</td><td><code>socket_ops</code>、<code>reactor</code>、<code>epoll_reactor</code>、<code>kqueue_reactor</code>、<code>select_reactor</code>、<code>win_iocp_io_context</code></td><td><code>detail/socket_ops.hpp</code>、<code>detail/reactor.hpp</code> 等</td><td>封装各平台的事件机制</td><td><span class="badge source">源码</span></td></tr>
+    <tr><td>平台层</td><td>IOCP、Winsock2、epoll、kqueue、select、io_uring</td><td>系统头文件</td><td>真正的 I/O 与事件通知</td><td><span class="badge source">源码</span></td></tr>
+  </tbody>
+</table>
+
+<h3>2.5 本工程的接线</h3>
+<ul>
+  <li>header-only：<code>SimECG-WS/third_party/asio/include</code> 只提供头文件，工程不编译 Asio 源文件。<span class="badge source">源码</span></li>
+  <li>根 <code>CMakeLists.txt</code> 定义 <code>asio</code> INTERFACE 目标与 <code>asio::asio</code> 别名，传递头文件路径、<code>ASIO_STANDALONE</code>、<code>WIN32_LEAN_AND_MEAN</code>、<code>NOMINMAX</code>，以及 Windows 下的 <code>ws2_32</code> 与 <code>mswsock</code>；<code>apps/device-sim</code> 链接该目标。<span class="badge source">源码</span></li>
+  <li>平台服务由 <code>asio/detail/config.hpp</code> 的宏决定：未定义 <code>ASIO_DISABLE_IOCP</code> 时启用 <code>ASIO_HAS_IOCP</code>；POSIX 下按 <code>ASIO_HAS_EPOLL</code>、<code>ASIO_HAS_KQUEUE</code>、<code>ASIO_HAS_IO_URING</code> 选择。<span class="badge source">源码</span></li>
+  <li>未定义 <code>_WIN32_WINNT</code> 时 Asio 会给出 <code>#warning</code> 并假定以 Windows 7 为目标；工程 <code>CMakeLists.txt</code> 目前没有定义该宏。<span class="badge measured">实测</span></li>
+</ul>
+
+<h2 id="sync">3. 同步流程（案例 2）</h2>
+<div class="flow">
+  <div class="step">
+    <div class="idx">1</div>
+    <div class="node"><div class="title">构造事件循环</div><div class="desc">同步接口也需要执行上下文</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>asio::io_context io;</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">2</div>
+    <div class="node"><div class="title">构造套接字并连接</div><div class="desc">阻塞直到握手完成；失败时 <code>ec</code> 记录原因</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>asio::ip::tcp::socket socket(io);</code></span><span class="line"><code>socket.connect(endpoint, ec);</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">3</div>
+    <div class="node"><div class="title">写满全部字节</div><div class="desc"><code>write_some</code> 只保证写出至少 1 字节，要写满用自由函数</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>asio::write(socket, asio::buffer(msg), ec);</code></span><span class="line"><code>socket.write_some(...)</code>（部分写）</span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">4</div>
+    <div class="node"><div class="title">读回数据</div><div class="desc"><code>read_some</code> 收到至少 1 字节就返回；要读满用 <code>asio::read</code></div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>socket.read_some(asio::buffer(buf), ec);</code></span><span class="line"><code>asio::read(socket, asio::buffer(buf), ec);</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">5</div>
+    <div class="node"><div class="title">优雅关闭</div><div class="desc">先关方向再关描述符；对端会读到 <code>eof</code></div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>socket.shutdown(tcp::socket::shutdown_both, ec);</code></span><span class="line"><code>socket.close(ec);</code></span></div>
+  </div>
+</div>
+<div class="note">同步流程不需要 <code>io.run()</code>，但 <code>io_context</code> 必须存在。本机实测：对端 <code>shutdown</code> 后 <code>read_some</code> 返回 0 字节且 <code>ec == asio::error::eof</code>。<span class="badge measured">实测</span></div>
+
+<h2 id="async-server">4. 异步服务端主流程（案例 3、案例 6）</h2>
+<div class="flow">
+  <div class="step">
+    <div class="idx">1</div>
+    <div class="node"><div class="title">构造上下文与接受器</div><div class="desc">该构造函数等价于 open + reuse_address + bind + listen</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>asio::io_context io;</code></span><span class="line"><code>asio::ip::tcp::acceptor acceptor(io, endpoint);</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">2</div>
+    <div class="node"><div class="title">发起异步接受</div><div class="desc">立即返回；处理器签名 <code>(error_code, socket)</code></div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>acceptor.async_accept([](const asio::error_code&amp; ec, asio::ip::tcp::socket s) { ... });</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">3</div>
+    <div class="node"><div class="title">运行事件循环</div><div class="desc">阻塞直到没有工作或被 <code>stop()</code>；多线程可同时 <code>run()</code></div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>io.run();</code></span><span class="line"><code>io.run_one();</code> / <code>io.poll();</code> / <code>io.stop();</code> / <code>io.restart();</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">4</div>
+    <div class="node"><div class="title">接受回调：建立会话</div><div class="desc">把 socket 交给会话对象，并立即再次发起接受</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>std::make_shared&lt;Session&gt;(std::move(socket))-&gt;start();</code></span><span class="line"><code>doAccept();</code>（重新 <code>async_accept</code>）</span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">5</div>
+    <div class="node"><div class="title">会话读</div><div class="desc">读到至少 1 字节就回调；把 <code>shared_ptr</code> 带进回调保证生命周期</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>auto self = shared_from_this();</code></span><span class="line"><code>socket_.async_read_some(asio::buffer(buf_), [this, self](ec, n) { ... });</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">6</div>
+    <div class="node"><div class="title">读回调：判断错误</div><div class="desc">任何错误都结束会话；成功才进入处理与写</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>if (ec) { close(); return; }</code></span><span class="line">判断类型见第 11 节</span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">7</div>
+    <div class="node"><div class="title">会话写</div><div class="desc">写满 <code>n</code> 字节才回调；只写实际读到的字节</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>asio::async_write(socket_, asio::buffer(buf_, n), [this, self](ec, written) { ... });</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">8</div>
+    <div class="node"><div class="title">写回调：回到读</div><div class="desc">形成读—处理—写的循环，直到出错或对端关闭</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>doRead();</code></span><span class="line">出错时 <code>socket_.close(ec);</code> 结束会话</span></div>
+  </div>
+</div>
+
+<h2 id="timing">5. 一次异步操作的时序</h2>
+<div class="flow">
+  <div class="step">
+    <div class="idx">1</div>
+    <div class="node"><div class="title">调用线程发起操作</div><div class="desc">异步函数立即返回，不等待结果</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>socket.async_read_some(asio::buffer(buf), handler);</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">2</div>
+    <div class="node"><div class="title">内核完成 I/O</div><div class="desc">Windows 下由 IOCP 通知；Asio 把完成事件排进关联执行器</div></div>
+    <div class="api"><span class="label">相关概念</span><span class="line">关联执行器 <code>socket.get_executor()</code></span><span class="line">strand 决定排队位置</span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">3</div>
+    <div class="node"><div class="title">io_context 线程取出并执行处理器</div><div class="desc">处理器在 <code>run()</code> 的线程上执行；多线程时可能并行</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>io.run();</code>（返回已执行处理器数量）</span><span class="line"><code>asio::bind_executor(strand_, handler)</code>（串行化）</span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">4</div>
+    <div class="node"><div class="title">处理器里发起下一个操作</div><div class="desc">链路由此延续；处理器里不要做阻塞操作</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>asio::post(io, f);</code> / <code>asio::dispatch(io, f);</code> / <code>asio::defer(io, f);</code></span></div>
+  </div>
+</div>
+<div class="note">投递差异：<code>post</code> 与 <code>defer</code> 绝不会在返回前执行；<code>dispatch</code> 在 <code>io_context</code> 线程内调用时会内联执行。<span class="badge measured">实测</span></div>
+
+<h2 id="frame-read">6. 定长头加变长体读取（案例 4）</h2>
+<div class="flow">
+  <div class="step">
+    <div class="idx">1</div>
+    <div class="node"><div class="title">读满 28 字节固定头</div><div class="desc"><code>async_read</code> 读满才回调，TCP 分段由 Asio 拼接</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>asio::async_read(socket_, asio::buffer(header_), handler);</code></span><span class="line">缓冲区类型 <code>std::array&lt;std::uint8_t, 28&gt;</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">2</div>
+    <div class="node"><div class="title">校验同步字</div><div class="desc">帧头前两字节必须是 <code>A5 5A</code></div></div>
+    <div class="api"><span class="label">判断</span><span class="line"><code>header_[0] == 0xA5 &amp;&amp; header_[1] == 0x5A</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">3</div>
+    <div class="node"><div class="title">取载荷长度并校验上限</div><div class="desc">偏移 24 起 4 字节小端；先校验再分配内存</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>readLe32(header_.data() + 24)</code></span><span class="line"><code>if (payloadLength_ &gt; kMaxPayload) { ... }</code>（64 KiB）</span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">4</div>
+    <div class="node"><div class="title">读载荷与 CRC</div><div class="desc">长度 = 载荷 N + CRC 4 字节</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>body_.resize(payloadLength_ + kCrcSize);</code></span><span class="line"><code>asio::async_read(socket_, asio::buffer(body_), handler);</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">5</div>
+    <div class="node"><div class="title">解析字段并校验 CRC</div><div class="desc">教学案例只打印字段；正式实现还要校验 CRC 与序号连续性</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>readLe64(header_.data() + 3)</code>（序号）</span><span class="line">CRC-32/ISO-HDLC 见帧设计方案第 2 节</span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">6</div>
+    <div class="node"><div class="title">继续读下一帧头</div><div class="desc">形成流式循环</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>readHeader();</code></span></div>
+  </div>
+</div>
+<div class="branch">
+  <div class="col">
+    <div class="cond">同步字错误或长度越界</div>
+    <div class="res">停止解析该连接；正式实现需要流式重同步，见帧设计方案第 4 节。</div>
+  </div>
+  <div class="col">
+    <div class="cond">读失败（<code>ec</code> 非空）</div>
+    <div class="res">对端关闭得到 <code>eof</code>；主动 <code>close()</code> 得到 1236 或 <code>bad_descriptor</code>；统一按"连接结束"处理。</div>
+  </div>
+</div>
+<div class="note">本机实测：客户端分两次写出 42 字节测试帧，服务端解析出 版本=1、序号=7、起始采样索引=100、通道数=1、每通道样本数=5、载荷字节数=10，与帧设计方案第 2 节一致。<span class="badge measured">实测</span></div>
+
+<h2 id="frame-send">7. 模拟器出帧与发送</h2>
+<div class="flow">
+  <div class="step">
+    <div class="idx">1</div>
+    <div class="node"><div class="title">设定出帧节奏</div><div class="desc">250 Hz 下每帧 25 个采样点，约 100 ms 一帧；重复等待必须重新设到期时间</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>timer_.expires_after(std::chrono::milliseconds(100));</code></span><span class="line">返回被取消的等待数；1.38.2 没有 <code>restart()</code> <span class="badge source">源码</span></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">2</div>
+    <div class="node"><div class="title">等待到期</div><div class="desc">被取消时回调收到 <code>operation_aborted</code></div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>timer_.async_wait([this, self](const asio::error_code&amp; ec) { ... });</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">3</div>
+    <div class="node"><div class="title">构建整帧</div><div class="desc">28 字节头 + 载荷 N + CRC 4 字节</div></div>
+    <div class="api"><span class="label">相关接口</span><span class="line"><code>simecg::core::encodeFrame(frame)</code>（工程公共库）</span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">4</div>
+    <div class="node"><div class="title">写满整帧</div><div class="desc"><code>async_write</code> 写满才回调；写回调绑定 strand</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>asio::async_write(socket_, asio::buffer(frame), asio::bind_executor(strand_, handler));</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">5</div>
+    <div class="node"><div class="title">写回调：回到第 1 步</div><div class="desc">成功则继续出下一帧；失败则关闭会话</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>if (ec) { close(); return; }</code> → <code>scheduleNext();</code></span></div>
+  </div>
+</div>
+
+<h2 id="close">8. 关闭、取消与超时</h2>
+<p>需要结束或中断时，在"结束节点"选择下列操作之一；它们的差别在于描述符是否保留、挂起操作拿到什么错误。</p>
+<div class="branch three">
+  <div class="col">
+    <div class="cond">shutdown(what)</div>
+    <div>关闭发送或接收方向，描述符保持打开；<strong>不取消</strong>挂起操作，另一方向仍可用。</div>
+    <div class="res">方向取值 <code>shutdown_receive</code> / <code>shutdown_send</code> / <code>shutdown_both</code>。<span class="badge measured">实测</span></div>
+  </div>
+  <div class="col">
+    <div class="cond">cancel()</div>
+    <div>取消挂起的异步操作，描述符保持打开，之后可以继续收发。</div>
+    <div class="res">回调收到 <code>operation_aborted</code>（本机 995）。<span class="badge measured">实测</span></div>
+  </div>
+  <div class="col">
+    <div class="cond">close()</div>
+    <div>关闭描述符并取消挂起操作，之后需重新 <code>open</code> 或 <code>connect</code>。</div>
+    <div class="res">挂起读得到 1236，挂起写得到 <code>bad_descriptor</code>（10009）。<span class="badge measured">实测</span></div>
+  </div>
+</div>
+<div class="branch">
+  <div class="col">
+    <div class="cond">release()</div>
+    <div>交出原生句柄，套接字变为未打开。</div>
+    <div class="res">无挂起操作时成功移交句柄；有挂起读时本机返回 <code>operation_not_supported</code>，读回调得到 <code>operation_aborted</code>。<span class="badge measured">实测</span></div>
+  </div>
+  <div class="col">
+    <div class="cond">cancel_after(timeout)</div>
+    <div>给单个操作加超时，替代手工定时器加 <code>cancel()</code>。</div>
+    <div class="res">超时后回调得到 <code>operation_aborted</code>，<code>n</code> 为 0。<span class="badge measured">实测</span></div>
+  </div>
+</div>
+<div class="note">头文件注释写 <code>close()</code> 会让挂起操作以 <code>operation_aborted</code> 结束，本机实测并非如此。因此判断连接结束统一用 <code>if (ec)</code>，不要只判断 <code>operation_aborted</code>。<span class="badge source">源码</span> <span class="badge measured">实测</span></div>
+
+<h2 id="strand">9. 多线程与 strand</h2>
+<div class="flow">
+  <div class="step">
+    <div class="idx">1</div>
+    <div class="node"><div class="title">多个线程运行同一事件循环</div><div class="desc">处理器可能并行执行</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>std::thread t([&amp;io] { io.run(); });</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">2</div>
+    <div class="node"><div class="title">每个连接建一个 strand</div><div class="desc">由 socket 的执行器派生</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>asio::strand&lt;asio::ip::tcp::socket::executor_type&gt; strand_ = asio::make_strand(socket.get_executor());</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">3</div>
+    <div class="node"><div class="title">把该连接的回调都绑到 strand</div><div class="desc">读回调与写回调共用同一个 strand，不会交错</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>asio::bind_executor(strand_, handler)</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">4</div>
+    <div class="node"><div class="title">跨连接共享状态另行保护</div><div class="desc">strand 只保证绑在它上面的处理器串行</div></div>
+    <div class="api"><span class="label">做法</span><span class="line">共享状态单独用 strand、互斥量或单线程队列</span></div>
+  </div>
+</div>
+<div class="note">本机实测：4 线程 <code>run()</code>，经 strand 投递 2000 次非原子自增，计数为 2000；跨线程 <code>post</code> 2000 次全部执行。<span class="badge measured">实测</span></div>
+
+<h2 id="coroutine">10. C++20 协程流程（需 <code>/std:c++20</code> 或 <code>-std=c++20</code>）</h2>
+<div class="flow">
+  <div class="step">
+    <div class="idx">1</div>
+    <div class="node"><div class="title">启动协程</div><div class="desc">完成签名 <code>void(std::exception_ptr, T)</code>；也可用 <code>detached</code></div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>asio::co_spawn(io, session(std::move(socket)), handler);</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">2</div>
+    <div class="node"><div class="title">顺序等待异步操作</div><div class="desc">写法像同步代码，生命周期由协程帧保证</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>co_await socket.async_read_some(asio::buffer(buf), asio::use_awaitable);</code></span><span class="line"><code>co_await asio::async_write(socket, asio::buffer(buf, n), asio::use_awaitable);</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">3</div>
+    <div class="node"><div class="title">选择错误处理方式</div><div class="desc">三种写法互斥，别混用</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line">抛异常：<code>try { co_await ... } catch (const asio::system_error&amp;)</code></span><span class="line">不抛：<code>asio::redirect_error(asio::use_awaitable, ec)</code></span><span class="line">结构化：<code>auto [ec, n] = co_await ... asio::as_tuple(asio::use_awaitable);</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">4</div>
+    <div class="node"><div class="title">取执行器与取消状态</div><div class="desc">需要时在协程内取当前执行器</div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>co_await asio::this_coro::executor</code> <span class="badge measured">实测</span></span><span class="line"><code>co_await asio::this_coro::cancellation_state</code> <span class="badge unverified">未实测</span></span></div>
+  </div>
+</div>
+<div class="note">工程现状：<code>SimECG-WS/CMakeLists.txt</code> 是 <code>CMAKE_CXX_STANDARD 17</code>，用协程需先提到 20。协程案例在 MSVC 与 MinGW 的 C++20 模式下都编译运行通过。<span class="badge measured">实测</span></div>
+
+<h2 id="error">11. 错误处理决策</h2>
+<div class="flow">
+  <div class="step">
+    <div class="idx">1</div>
+    <div class="node"><div class="title">收到处理器参数</div><div class="desc">读写类处理器签名 <code>(const asio::error_code&amp;, std::size_t)</code></div></div>
+    <div class="api"><span class="label">核心 API</span><span class="line"><code>if (ec) { ... }</code>（先判错误，再看 <code>n</code>）</span></div>
+  </div>
+  <div class="arrow">↓</div>
+</div>
+<div class="branch three">
+  <div class="col">
+    <div class="cond">ec 为空</div>
+    <div>使用 <code>n</code> 个字节继续处理。</div>
+    <div class="res">注意 <code>n</code> 可能小于缓冲区大小。</div>
+  </div>
+  <div class="col">
+    <div class="cond">ec == asio::error::eof</div>
+    <div>对端正常关闭，属于正常结束。</div>
+    <div class="res">本机类别 <code>asio.misc</code>，值 2。<span class="badge measured">实测</span></div>
+  </div>
+  <div class="col">
+    <div class="cond">ec == operation_aborted</div>
+    <div>主动取消或超时，按"被取消"处理。</div>
+    <div class="res">本机类别 <code>asio.system</code>，值 995。<span class="badge measured">实测</span></div>
+  </div>
+</div>
+<div class="branch">
+  <div class="col">
+    <div class="cond">1236 或 bad_descriptor</div>
+    <div>本地 <code>close()</code> 或析构导致，按"连接结束"处理。</div>
+    <div class="res">不要写 <code>ec == operation_aborted</code> 来识别这种情况。<span class="badge measured">实测</span></div>
+  </div>
+  <div class="col">
+    <div class="cond">其他错误</div>
+    <div>记录 <code>ec.message()</code>，按协议或网络错误处理并断开。</div>
+    <div class="res">不要比较 <code>ec.value()</code>，它随平台变化。</div>
+  </div>
+</div>
+
+<h2 id="node-api">12. 节点与核心 API 对照</h2>
+<table>
+  <caption>按流程节点汇总；完整签名与注意事项见 Markdown 文档对应小节</caption>
+  <thead><tr><th class="nowrap">流程节点</th><th>核心 API</th><th>作用</th><th class="nowrap">证据</th><th class="nowrap">对应案例</th></tr></thead>
+  <tbody>
+    <tr><td>建立上下文</td><td><code>asio::io_context</code>、<code>get_executor()</code></td><td>事件循环与执行器来源</td><td><span class="badge measured">实测</span></td><td>全部</td></tr>
+    <tr><td>监听</td><td><code>acceptor(io, endpoint)</code>、<code>open</code> / <code>bind</code> / <code>listen</code></td><td>绑定并开始监听</td><td><span class="badge source">源码</span></td><td>2、3、4、6、7</td></tr>
+    <tr><td>接受连接</td><td><code>accept(peer[, ec])</code>、<code>async_accept(token)</code></td><td>同步阻塞或异步接受</td><td><span class="badge measured">实测</span></td><td>2、3、4、6、7</td></tr>
+    <tr><td>建立连接</td><td><code>socket.connect(ep, ec)</code>、<code>async_connect(ep, token)</code>、<code>asio::async_connect(socket, results, token)</code></td><td>连接对端；多端点时依次尝试</td><td><span class="badge measured">实测</span></td><td>2、5</td></tr>
+    <tr><td>名字解析</td><td><code>resolver.resolve(host, service, ec)</code>、<code>async_resolve</code></td><td>域名转端点序列</td><td><span class="badge measured">实测</span></td><td>补充</td></tr>
+    <tr><td>读</td><td><code>read_some</code> / <code>async_read_some</code>、<code>asio::read</code> / <code>async_read</code>、<code>transfer_at_least</code></td><td>至少 1 字节或读满缓冲区</td><td><span class="badge measured">实测</span></td><td>2、3、4、6、7</td></tr>
+    <tr><td>写</td><td><code>write_some</code> / <code>async_write_some</code>、<code>asio::write</code> / <code>async_write</code></td><td>至少 1 字节或写满缓冲区</td><td><span class="badge measured">实测</span></td><td>2、3、4、6、7</td></tr>
+    <tr><td>按分隔符读</td><td><code>asio::read_until</code> / <code>async_read_until</code> + <code>asio::dynamic_buffer</code></td><td>文本协议按行或按分隔符读取</td><td><span class="badge measured">实测</span></td><td>补充</td></tr>
+    <tr><td>缓冲区</td><td><code>asio::buffer()</code>、<code>buffer_size</code>、<code>buffer_copy</code></td><td>描述内存，不拷贝</td><td><span class="badge measured">实测</span></td><td>全部</td></tr>
+    <tr><td>节奏与超时</td><td><code>steady_timer</code> 的 <code>expires_after</code> / <code>async_wait</code> / <code>cancel</code>、<code>asio::cancel_after</code></td><td>周期任务与操作超时</td><td><span class="badge measured">实测</span></td><td>1、5</td></tr>
+    <tr><td>串行化</td><td><code>asio::make_strand</code>、<code>asio::strand&lt;E&gt;</code>、<code>asio::bind_executor</code></td><td>同一连接的回调不并行</td><td><span class="badge measured">实测</span></td><td>6</td></tr>
+    <tr><td>投递任务</td><td><code>asio::post</code> / <code>dispatch</code> / <code>defer</code>、<code>make_work_guard</code></td><td>跨线程投递与保持事件循环存活</td><td><span class="badge measured">实测</span></td><td>补充</td></tr>
+    <tr><td>结束与中断</td><td><code>shutdown</code> / <code>cancel</code> / <code>close</code> / <code>release</code></td><td>优雅关闭、取消、断开、移交句柄</td><td><span class="badge measured">实测</span></td><td>2、5</td></tr>
+    <tr><td>选项与查询</td><td><code>set_option</code> / <code>get_option</code>、<code>io_control</code>、<code>available</code>、<code>async_wait(wait_read)</code></td><td><code>tcp::no_delay</code>、可读字节数、可读事件</td><td><span class="badge measured">实测</span></td><td>补充</td></tr>
+    <tr><td>协程</td><td><code>asio::awaitable</code>、<code>co_spawn</code>、<code>use_awaitable</code>、<code>redirect_error</code>、<code>as_tuple</code>、<code>detached</code></td><td>顺序写法的异步流程</td><td><span class="badge measured">实测</span></td><td>7</td></tr>
+  </tbody>
+</table>
+
+<h2 id="feature-node">13. 核心功能用在哪个节点</h2>
+<table>
+  <caption>功能 × 节点速查；"-" 表示该功能不参与该节点</caption>
+  <thead><tr><th>核心功能</th><th class="nowrap">建立连接</th><th class="nowrap">接受连接</th><th class="nowrap">读</th><th class="nowrap">写</th><th class="nowrap">出帧节奏</th><th class="nowrap">结束与超时</th><th class="nowrap">事件循环</th></tr></thead>
+  <tbody>
+    <tr><td><code>io_context::run()</code></td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>必须</td></tr>
+    <tr><td><code>executor_work_guard</code></td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>先起线程再投递时</td></tr>
+    <tr><td><code>strand</code></td><td>多线程时</td><td>多线程时</td><td>多线程时</td><td>多线程时</td><td>-</td><td>-</td><td>-</td></tr>
+    <tr><td><code>asio::buffer</code></td><td>-</td><td>-</td><td>必须</td><td>必须</td><td>必须</td><td>-</td><td>-</td></tr>
+    <tr><td><code>async_read</code>（读满）</td><td>-</td><td>-</td><td>定长头、载荷</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+    <tr><td><code>async_read_some</code></td><td>-</td><td>-</td><td>流式接收</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+    <tr><td><code>async_write</code>（写满）</td><td>-</td><td>-</td><td>-</td><td>整帧发送</td><td>-</td><td>-</td><td>-</td></tr>
+    <tr><td><code>steady_timer</code></td><td>-</td><td>-</td><td>-</td><td>-</td><td>必须</td><td>手工超时时</td><td>-</td></tr>
+    <tr><td><code>cancel_after</code></td><td>连接超时</td><td>-</td><td>读超时</td><td>写超时</td><td>-</td><td>首选</td><td>-</td></tr>
+    <tr><td><code>shutdown</code></td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>优雅关闭</td><td>-</td></tr>
+    <tr><td><code>cancel</code></td><td>-</td><td>取消接受</td><td>取消读</td><td>取消写</td><td>-</td><td>配合定时器</td><td>-</td></tr>
+    <tr><td><code>close</code></td><td>断开</td><td>关闭监听</td><td>-</td><td>-</td><td>-</td><td>立即断开</td><td>-</td></tr>
+    <tr><td><code>shared_from_this</code></td><td>-</td><td>会话对象</td><td>必须</td><td>必须</td><td>必须</td><td>-</td><td>-</td></tr>
+    <tr><td><code>error_code</code> 判断</td><td>必须</td><td>必须</td><td>必须</td><td>必须</td><td>必须</td><td>必须</td><td>处理器异常</td></tr>
+  </tbody>
+</table>
+
+<h2 id="mistakes">14. 常见错误发生在哪个节点</h2>
+<table>
+  <thead><tr><th class="nowrap">节点</th><th>错误做法</th><th>后果</th><th>正确做法</th></tr></thead>
+  <tbody>
+    <tr><td>事件循环</td><td>不调用 <code>io.run()</code></td><td>回调永不执行</td><td>主线程或工作线程里调用 <code>run()</code></td></tr>
+    <tr><td>事件循环</td><td><code>poll()</code> 或 <code>run()</code> 正常退出后直接复用</td><td>后续调用立即返回</td><td>先 <code>io.restart()</code></td></tr>
+    <tr><td>事件循环</td><td>处理器抛异常不捕获</td><td>异常从 <code>run()</code> 抛出，线程退出</td><td>处理器内捕获，或在 <code>run()</code> 外层捕获</td></tr>
+    <tr><td>读 / 写</td><td>用局部缓冲区发起异步操作</td><td>回调时内存已失效</td><td>缓冲区放成员变量，并用 <code>shared_ptr</code> 持有对象</td></tr>
+    <tr><td>写</td><td>回写整个缓冲区</td><td>把没读到的字节也发出去</td><td><code>asio::buffer(buf, n)</code></td></tr>
+    <tr><td>读</td><td>把 <code>read_some</code> 当成读满</td><td>只拿到半个帧头</td><td>定长结构用 <code>asio::read</code> 或 <code>async_read</code></td></tr>
+    <tr><td>读 / 写</td><td>忽略 <code>ec</code>，只看 <code>n</code></td><td>把错误数据当成功数据</td><td>先 <code>if (ec)</code> 再用 <code>n</code></td></tr>
+    <tr><td>结束与超时</td><td>用 <code>ec == operation_aborted</code> 判断连接结束</td><td><code>close()</code> 造成的 1236 漏判</td><td>统一 <code>if (ec)</code>，需要区分时再比枚举</td></tr>
+    <tr><td>接受连接</td><td>在 <code>async_accept</code> 回调里同步 <code>accept()</code></td><td>阻塞事件循环</td><td>回调里只做建会话与再次发起异步接受</td></tr>
+    <tr><td>出帧节奏</td><td>等待前不重设到期时间</td><td>定时器不再触发或立刻触发</td><td>每次等待前调用 <code>expires_after</code></td></tr>
+    <tr><td>串行化</td><td>多线程 <code>run()</code> 且共享状态无保护</td><td>数据竞争</td><td>同一连接用 strand，跨连接共享状态另加保护</td></tr>
+    <tr><td>投递任务</td><td>以为 <code>work_guard</code> 会自动释放</td><td><code>run()</code> 永不返回</td><td>用完调用 <code>guard.reset()</code></td></tr>
+  </tbody>
+</table>
+
+<h2 id="project">15. SimECG-WS 中的对应</h2>
+<p>Asio 只用于 <code>apps/device-sim</code>（目标 <code>simecg-sim</code>）；上位机保持 Qt 5 Widgets 与 Qt Network，不在 Asio 范围内。模拟器的 CMake 注释写明它要"生成可复现的多通道心电波形，通过 TCP 分批发送，支持注入断连与异常报文"。</p>
+<div class="flow">
+  <div class="step">
+    <div class="idx">1</div>
+    <div class="node"><div class="title">监听端口</div><div class="desc">教学案例用阻塞接受；正式实现用 <code>async_accept</code></div></div>
+    <div class="api"><span class="label">工程节点</span><span class="line"><code>asio::ip::tcp::acceptor acceptor(io, endpoint);</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">2</div>
+    <div class="node"><div class="title">建立会话</div><div class="desc">每连接一个 socket 加一个 strand</div></div>
+    <div class="api"><span class="label">工程节点</span><span class="line"><code>std::make_shared&lt;Session&gt;(std::move(socket))-&gt;start();</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">3</div>
+    <div class="node"><div class="title">按节奏出帧</div><div class="desc">250 Hz、每帧 25 个采样点，约 100 ms 一帧</div></div>
+    <div class="api"><span class="label">工程节点</span><span class="line"><code>timer_.expires_after(100ms);</code> → <code>async_wait</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">4</div>
+    <div class="node"><div class="title">整帧发送</div><div class="desc">帧头 28 字节 + 载荷 + CRC 4 字节</div></div>
+    <div class="api"><span class="label">工程节点</span><span class="line"><code>asio::async_write(socket_, asio::buffer(frame), bind_executor(strand_, handler));</code></span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="step">
+    <div class="idx">5</div>
+    <div class="node"><div class="title">注入断连与异常报文</div><div class="desc">正常断开、主动取消、协议错误要分开处理</div></div>
+    <div class="api"><span class="label">工程节点</span><span class="line"><code>shutdown</code> + <code>close</code>（断连）</span><span class="line"><code>cancel_after</code>（超时）</span><span class="line"><code>ec</code> 分支（<code>eof</code> / 取消 / 其他）</span></div>
+  </div>
+</div>
+<table>
+  <caption>教学案例与正式实现的差别</caption>
+  <thead><tr><th>方面</th><th>教学案例</th><th>正式实现要求</th></tr></thead>
+  <tbody>
+    <tr><td>连接</td><td>阻塞 <code>connect</code> 或 <code>accept</code></td><td>全异步</td></tr>
+    <tr><td>校验</td><td>只查同步字</td><td>CRC-32/ISO-HDLC、序号连续性、采样缺口处理</td></tr>
+    <tr><td>并发</td><td>单线程或 4 线程加 strand</td><td>每连接一个 strand，共享状态另加保护</td></tr>
+    <tr><td>错误</td><td>打印 <code>ec.message()</code></td><td>区分 <code>eof</code>、取消与协议错误，按策略重连</td></tr>
+    <tr><td>超时</td><td>定时器加 <code>cancel()</code></td><td>优先 <code>asio::cancel_after</code></td></tr>
+    <tr><td>配置</td><td>硬编码端口与地址</td><td>从配置读取，保留 <code>127.0.0.1</code> 默认值</td></tr>
+  </tbody>
+</table>
+
+<h2 id="unverified">16. 未验证项</h2>
+<ul>
+  <li><code>asio::cancellation_signal</code> 逐操作取消、<code>this_coro::cancellation_state</code>、<code>reset_cancellation_state</code>、<code>throw_if_cancelled</code>。<span class="badge unverified">未实测</span></li>
+  <li><code>receive</code> / <code>send</code> 的标志位（如 <code>message_peek</code>）、<code>non_blocking</code> 模式。<span class="badge unverified">未实测</span></li>
+  <li>类 Unix 平台、真实设备与跨网段通信。<span class="badge unverified">未实测</span></li>
+  <li><code>asio::read</code> / <code>asio::write</code> 的 <code>basic_streambuf</code> 重载。<span class="badge unverified">未实测</span></li>
+</ul>
+<p class="lead">本页所有"实测"结论的验证程序、编译命令（MinGW g++ 13.1 与 MSVC VS2019 16.11）与逐项输出见 <a href="kb-Asio入门与案例.md">kb-Asio入门与案例.md</a> 的"函数和类的详细用法"第 16 节与文末"验证记录"。</p>
+
+</main>
+</body>
+</html>
